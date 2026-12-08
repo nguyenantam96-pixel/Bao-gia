@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Báo giá trả góp</title>
+<meta name="claude:search" content="Công cụ báo giá trả góp xe máy. Nhập giá xe và số tiền trả trước, chọn gói lãi và bảo hiểm để xem tiền góp mỗi tháng theo các kỳ hạn 6 đến 24 tháng. Có nút sao chép hoặc tải ảnh báo giá để gửi khách.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{--ink:#16263a;--mute:#5d6b7a;--line:#d9dee4;--bg:#eef1f4;--brand:#0f6b5c;--brand-d:#0a4d42;--paper:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6ebf0;--mute:#9aa8b6;--line:#2c3947;--bg:#0f1720;--brand:#2fa58f;--brand-d:#3bbba3;--paper:#18232e}}
+:root[data-theme="dark"]{--ink:#e6ebf0;--mute:#9aa8b6;--line:#2c3947;--bg:#0f1720;--brand:#2fa58f;--brand-d:#3bbba3;--paper:#18232e}
+#quote{--ink:#16263a;--mute:#5d6b7a;--line:#d9dee4;--paper:#fff;--brand:#0f6b5c;color:var(--ink)}
+.pri{color:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:20px;max-width:960px;margin:0 auto;padding:20px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--paper);border-radius:10px;padding:18px;border:1px solid var(--line)}
+h1{font-size:18px;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input,select{width:100%;padding:10px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.btns{display:flex;gap:8px;margin-top:16px}
+button{flex:1;padding:11px;font:inherit;font-weight:500;border-radius:6px;border:1px solid var(--brand);cursor:pointer}
+.pri{background:var(--brand);color:#fff}.pri:hover{background:var(--brand-d)}
+.sec{background:var(--paper);color:var(--brand)}
+#msg{font-size:12px;color:var(--mute);min-height:16px;margin-top:8px}
+#quote{background:var(--paper);padding:24px;border-radius:10px;border:1px solid var(--line)}
+.q-title{font-size:20px;font-weight:700;color:var(--brand);margin:0 0 16px}
+.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row b{font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+th{background:var(--brand);color:#fff;font-weight:500;padding:9px 12px;text-align:left}
+th:last-child,td:last-child{text-align:right}
+td{padding:9px 12px;border-bottom:1px solid var(--line)}
+.empty{color:var(--mute);font-size:14px;padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>Thông tin báo giá</h1>
+    <label for="gia">Giá xe (đồng)</label>
+    <input id="gia" inputmode="numeric" autocomplete="off">
+    <label for="tra">Trả trước (đồng)</label>
+    <input id="tra" inputmode="numeric" autocomplete="off">
+    <label for="goi">Gói lãi</label>
+    <select id="goi">
+      <option value="17.06" selected>0.79 (17,06%/năm)</option>
+      <option value="12.82">0.59 (12,82%/năm)</option>
+      <option value="21.25">0.99 (21,25%/năm)</option>
+    </select>
+    <label for="bh">Bảo hiểm</label>
+    <select id="bh"><option value="1" selected>Có</option><option value="0">Không</option></select>
+    <div class="btns">
+      <button class="pri" id="copy">Sao chép ảnh</button>
+      <button class="sec" id="dl">Tải ảnh</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+  <div id="quote"></div>
+</div>
+<script>
+const TERMS=[6,9,12,15,18,24], FEE=12000, INS=0.066;
+const $=id=>document.getElementById(id);
+const num=s=>parseInt(String(s).replace(/\D/g,''))||0;
+const fmt=n=>n.toLocaleString('vi-VN');
+function pay(loan,n,annual){
+  const r=annual/100/12;
+  const p=loan*r/(1-Math.pow(1+r,-n));
+  return Math.ceil((p+FEE)/1000)*1000;
+}
+function render(){
+  const gia=num($('gia').value), tra=num($('tra').value);
+  const vay=gia-tra;
+  let html='<h2 class="q-title">Báo giá trả góp</h2>';
+  if(gia<=0||vay<=0){
+    html+='<div class="empty">Nhập giá xe và số tiền trả trước để xem báo giá.</div>';
+  }else{
+    const real=$('bh').value==='1'?Math.round(vay*(1+INS)):vay;
+    const annual=parseFloat($('goi').value);
+    html+=`<div class="row"><span>Giá xe</span><b>${fmt(gia)}</b></div>
+    <div class="row"><span>Trả trước</span><b>${fmt(tra)}</b></div>
+    <div class="row"><span>Số tiền vay</span><b>${fmt(vay)}</b></div>
+    <table><tr><th>Kỳ hạn</th><th>Tiền góp mỗi tháng</th></tr>`+
+    TERMS.map(n=>`<tr><td>${n} tháng</td><td><b>${fmt(pay(real,n,annual))}</b></td></tr>`).join('')+'</table>';
+  }
+  $('quote').innerHTML=html;
+}
+['gia','tra'].forEach(id=>$(id).addEventListener('input',e=>{
+  const v=num(e.target.value);e.target.value=v?fmt(v):'';render();
+}));
+['goi','bh'].forEach(id=>$(id).addEventListener('change',render));
+async function snap(){return html2canvas($('quote'),{scale:2,backgroundColor:'#ffffff'});}
+$('dl').onclick=async()=>{
+  const c=await snap();const a=document.createElement('a');
+  a.href=c.toDataURL('image/png');a.download='bao-gia.png';a.click();
+  $('msg').textContent='Đã tải ảnh.';
+};
+$('copy').onclick=async()=>{
+  const c=await snap();
+  try{
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    $('msg').textContent='Đã sao chép ảnh, dán vào Zalo.';
+  }catch(e){
+    $('msg').textContent='Trình duyệt không cho sao chép, hãy dùng nút Tải ảnh.';
+  }
+};
+render();
+</script>
+</body>
+</html>
